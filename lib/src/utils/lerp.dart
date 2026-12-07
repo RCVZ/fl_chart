@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 @visibleForTesting
 List<T>? lerpList<T>(
@@ -10,6 +10,11 @@ List<T>? lerpList<T>(
   double t, {
   required T Function(T, T, double) lerp,
 }) {
+  // The same list on both sides lerps to itself, so we skip the copy (an
+  // animation often keeps the same spots and changes only a style).
+  if (identical(a, b)) {
+    return b;
+  }
   if (a != null && b != null && a.length == b.length) {
     return List.generate(a.length, (i) {
       return lerp(a[i], b[i], t);
@@ -134,6 +139,46 @@ List<PieChartSectionData>? lerpPieChartSectionDataList(
   double t,
 ) =>
     lerpList(a, b, t, lerp: PieChartSectionData.lerp);
+
+/// Lerps [PieChartStackSegmentData] list based on [t] value, check [Tween.lerp].
+List<PieChartStackSegmentData>? lerpPieChartStackSegmentDataList(
+  List<PieChartStackSegmentData>? a,
+  List<PieChartStackSegmentData>? b,
+  double t,
+) =>
+    lerpList(a, b, t, lerp: PieChartStackSegmentData.lerp);
+
+/// Lerps [GaugeRing] list based on [t] value, check [Tween.lerp].
+List<GaugeRing>? lerpGaugeRingList(
+  List<GaugeRing>? a,
+  List<GaugeRing>? b,
+  double t,
+) =>
+    lerpList(a, b, t, lerp: GaugeRing.lerp);
+
+/// Lerps [GaugeZone] list based on [t] value, check [Tween.lerp].
+List<GaugeZone>? lerpGaugeZoneList(
+  List<GaugeZone>? a,
+  List<GaugeZone>? b,
+  double t,
+) =>
+    lerpList(a, b, t, lerp: GaugeZone.lerp);
+
+/// Lerps [GaugePointer] list based on [t] value, check [Tween.lerp].
+List<GaugePointer>? lerpGaugePointerList(
+  List<GaugePointer>? a,
+  List<GaugePointer>? b,
+  double t,
+) =>
+    lerpList(a, b, t, lerp: GaugePointer.lerp);
+
+/// Lerps [GaugeMarker] list based on [t] value, check [Tween.lerp].
+List<GaugeMarker>? lerpGaugeMarkerList(
+  List<GaugeMarker>? a,
+  List<GaugeMarker>? b,
+  double t,
+) =>
+    lerpList(a, b, t, lerp: GaugeMarker.lerp);
 
 /// Lerps [ScatterSpot] list based on [t] value, check [Tween.lerp].
 List<ScatterSpot>? lerpScatterSpotList(

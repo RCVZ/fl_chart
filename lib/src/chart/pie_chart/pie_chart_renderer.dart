@@ -4,9 +4,9 @@ import 'package:fl_chart/src/chart/base/base_chart/render_base_chart.dart';
 import 'package:fl_chart/src/chart/pie_chart/pie_chart_helper.dart';
 import 'package:fl_chart/src/chart/pie_chart/pie_chart_painter.dart';
 import 'package:fl_chart/src/utils/canvas_wrapper.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 // coverage:ignore-start
 
@@ -151,7 +151,7 @@ class RenderPieChart extends RenderBaseChart<PieTouchResponse>
     var counter = 0;
     while (child != null) {
       final childParentData = child.parentData! as MultiChildLayoutParentData;
-      if (data.sections[counter].value > 0) {
+      if (counter < data.sections.length && data.sections[counter].value > 0) {
         context.paintChild(child, childParentData.offset + offset);
       }
       child = childParentData.nextSibling;

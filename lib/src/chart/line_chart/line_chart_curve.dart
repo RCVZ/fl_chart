@@ -18,7 +18,7 @@ LineChartCurve lerpCurve(LineChartCurve a, LineChartCurve b, double t) {
   return b;
 }
 
-abstract class LineChartCurve<T extends LineChartCurve<T>> with EquatableMixin {
+abstract class LineChartCurve<T extends LineChartCurve<T>> with Equatable {
   const LineChartCurve();
 
   static const noCurve = LineChartNoCurve();
@@ -82,7 +82,7 @@ class LineChartNoCurve extends LineChartCurve<LineChartNoCurve> {
 }
 
 class LineChartCubicTensionCurve
-    extends LineChartCurve<LineChartCubicTensionCurve> with EquatableMixin {
+    extends LineChartCurve<LineChartCubicTensionCurve> with Equatable {
   const LineChartCubicTensionCurve({
     this.smoothness = 0.35,
     this.preventCurveOverShooting = false,

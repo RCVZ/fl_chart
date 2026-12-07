@@ -4,13 +4,13 @@ import 'dart:ui';
 import 'package:equatable/equatable.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:fl_chart/src/utils/lerp.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// [PieChart] needs this class to render itself.
 ///
 /// It holds data needed to draw a pie chart,
 /// including pie sections, colors, ...
-class PieChartData extends BaseChartData with EquatableMixin {
+class PieChartData extends BaseChartData with Equatable {
   /// [PieChart] draws some [sections] in a circle,
   /// and applies free space with radius [centerSpaceRadius],
   /// and color [centerSpaceColor] in the center of the circle,
@@ -22,6 +22,10 @@ class PieChartData extends BaseChartData with EquatableMixin {
   /// You can define a gap between [sections] by setting [sectionsSpace].
   ///
   /// You can modify [pieTouchData] to customize touch behaviors and responses.
+  ///
+  /// [borderData] draws a rectangle around the chart, the same way the other
+  /// chart types do. It is hidden by default. Section outlines are separate
+  /// and use [PieChartSectionData.borderSide].
   PieChartData({
     List<PieChartSectionData>? sections,
     double? centerSpaceRadius,
@@ -33,7 +37,7 @@ class PieChartData extends BaseChartData with EquatableMixin {
     bool? titleSunbeamLayout,
   })  : sections = sections ?? const [],
         centerSpaceRadius = centerSpaceRadius ?? double.infinity,
-        centerSpaceColor = centerSpaceColor ?? Colors.transparent,
+        centerSpaceColor = centerSpaceColor ?? const Color(0x00000000),
         sectionsSpace = sectionsSpace ?? 2,
         startDegreeOffset = startDegreeOffset ?? 0,
         pieTouchData = pieTouchData ?? PieTouchData(),
@@ -46,6 +50,9 @@ class PieChartData extends BaseChartData with EquatableMixin {
   final List<PieChartSectionData> sections;
 
   /// Radius of free space in center of the circle.
+  ///
+  /// If it's not finite (like [double.infinity]), it is calculated from the
+  /// size of the chart.
   final double centerSpaceRadius;
 
   /// Color of free space in center of the circle.
@@ -67,9 +74,8 @@ class PieChartData extends BaseChartData with EquatableMixin {
   final bool titleSunbeamLayout;
 
   /// We hold this value to determine weight of each [PieChartSectionData.value].
-  double get sumValue => sections
-      .map((data) => data.value)
-      .reduce((first, second) => first + second);
+  double get sumValue =>
+      sections.fold<double>(0, (sumVal, second) => sumVal + second.value);
 
   /// Copies current [PieChartData] to a new [PieChartData],
   /// and replaces provided values.
@@ -118,7 +124,7 @@ class PieChartData extends BaseChartData with EquatableMixin {
     }
   }
 
-  /// Used for equality check, see [EquatableMixin].
+  /// Used for equality check, see [Equatable].
   @override
   List<Object?> get props => [
         sections,
@@ -133,7 +139,7 @@ class PieChartData extends BaseChartData with EquatableMixin {
 }
 
 /// Holds data related to drawing each [PieChart] section.
-class PieChartSectionData with EquatableMixin {
+class PieChartSectionData with Equatable {
   /// [PieChart] draws section from right side of the circle (0 degrees),
   /// each section have a [value] that determines how much it should occupy,
   /// this is depends on sum of all sections, each section should
@@ -162,17 +168,22 @@ class PieChartSectionData with EquatableMixin {
     this.titleStyle,
     String? title,
     BorderSide? borderSide,
+    double? cornerRadius,
     this.badgeWidget,
     double? titlePositionPercentageOffset,
     double? badgePositionPercentageOffset,
+    List<PieChartStackSegmentData>? segments,
   })  : value = value ?? 10,
-        color = color ?? Colors.cyan,
-        radius = radius ?? 40,
+        color = color ?? const Color(0xFF00BCD4),
+        radius = (radius ?? 40).clamp(0, double.infinity).toDouble(),
         showTitle = showTitle ?? true,
         title = title ?? (value == null ? '' : value.toString()),
         borderSide = borderSide ?? const BorderSide(width: 0),
+        cornerRadius =
+            (cornerRadius ?? 0.0).clamp(0, double.infinity).toDouble(),
         titlePositionPercentageOffset = titlePositionPercentageOffset ?? 0.5,
-        badgePositionPercentageOffset = badgePositionPercentageOffset ?? 0.5;
+        badgePositionPercentageOffset = badgePositionPercentageOffset ?? 0.5,
+        segments = segments ?? const [];
 
   /// It determines how much space it should occupy around the circle.
   ///
@@ -194,14 +205,20 @@ class PieChartSectionData with EquatableMixin {
   /// Defines show or hide the title of section.
   final bool showTitle;
 
-  /// Defines style of showing title of section.
+  /// Defines style of showing title of section, merged with the text style
+  /// of the theme.
   final TextStyle? titleStyle;
 
   /// Defines text of showing title at the middle of section.
+  ///
+  /// Defaults to the [value] of the section, if it is provided.
   final String title;
 
   /// Defines border stroke around the section
   final BorderSide borderSide;
+
+  /// Defines corner radius for rounded edges (applies to all corners)
+  final double cornerRadius;
 
   /// Defines a widget that represents the section.
   ///
@@ -223,6 +240,13 @@ class PieChartSectionData with EquatableMixin {
   /// 1.0 means near the outside of the [PieChart].
   final double badgePositionPercentageOffset;
 
+  /// Stacked segments rendered on top of the main section.
+  ///
+  /// Each segment defines [PieChartStackSegmentData.fromRadius] and
+  /// [PieChartStackSegmentData.toRadius] to specify its position within
+  /// the section's [radius]. Values are clamped to `[0, radius]` at render time.
+  final List<PieChartStackSegmentData> segments;
+
   /// Copies current [PieChartSectionData] to a new [PieChartSectionData],
   /// and replaces provided values.
   PieChartSectionData copyWith({
@@ -234,9 +258,11 @@ class PieChartSectionData with EquatableMixin {
     TextStyle? titleStyle,
     String? title,
     BorderSide? borderSide,
+    double? cornerRadius,
     Widget? badgeWidget,
     double? titlePositionPercentageOffset,
     double? badgePositionPercentageOffset,
+    List<PieChartStackSegmentData>? segments,
   }) =>
       PieChartSectionData(
         value: value ?? this.value,
@@ -247,11 +273,13 @@ class PieChartSectionData with EquatableMixin {
         titleStyle: titleStyle ?? this.titleStyle,
         title: title ?? this.title,
         borderSide: borderSide ?? this.borderSide,
+        cornerRadius: cornerRadius ?? this.cornerRadius,
         badgeWidget: badgeWidget ?? this.badgeWidget,
         titlePositionPercentageOffset:
             titlePositionPercentageOffset ?? this.titlePositionPercentageOffset,
         badgePositionPercentageOffset:
             badgePositionPercentageOffset ?? this.badgePositionPercentageOffset,
+        segments: segments ?? this.segments,
       );
 
   /// Lerps a [PieChartSectionData] based on [t] value, check [Tween.lerp].
@@ -269,6 +297,7 @@ class PieChartSectionData with EquatableMixin {
         titleStyle: TextStyle.lerp(a.titleStyle, b.titleStyle, t),
         title: b.title,
         borderSide: BorderSide.lerp(a.borderSide, b.borderSide, t),
+        cornerRadius: lerpDouble(a.cornerRadius, b.cornerRadius, t),
         badgeWidget: b.badgeWidget,
         titlePositionPercentageOffset: lerpDouble(
           a.titlePositionPercentageOffset,
@@ -280,9 +309,14 @@ class PieChartSectionData with EquatableMixin {
           b.badgePositionPercentageOffset,
           t,
         ),
+        segments: lerpPieChartStackSegmentDataList(
+          a.segments,
+          b.segments,
+          t,
+        ),
       );
 
-  /// Used for equality check, see [EquatableMixin].
+  /// Used for equality check, see [Equatable].
   @override
   List<Object?> get props => [
         value,
@@ -293,18 +327,109 @@ class PieChartSectionData with EquatableMixin {
         titleStyle,
         title,
         borderSide,
+        cornerRadius,
         badgeWidget,
         titlePositionPercentageOffset,
         badgePositionPercentageOffset,
+        segments,
+      ];
+}
+
+/// A stylized segment of a Stacked Pie Chart section item.
+///
+/// Each [PieChartSectionData] can have a list of [PieChartStackSegmentData]
+/// that are rendered on top of the main section, similar to how
+/// [BarChartRodStackItem] works in bar charts.
+///
+/// Each segment defines [fromRadius] and [toRadius] to specify its position
+/// within the section's total [PieChartSectionData.radius]. Values are clamped
+/// to the valid range `[0, sectionRadius]`.
+class PieChartStackSegmentData with Equatable {
+  /// Renders a segment of Stacked Pie Chart with given [fromRadius], [toRadius]
+  /// and [color] or [gradient].
+  ///
+  /// For example, to have a section with a colored overlay in the outer half:
+  ///
+  /// ```dart
+  /// PieChartSectionData(
+  ///   color: Colors.red,
+  ///   radius: 100,
+  ///   segments: [
+  ///     PieChartStackSegmentData(
+  ///       fromRadius: 50,
+  ///       toRadius: 100,
+  ///       color: Colors.green,
+  ///     ),
+  ///   ]
+  /// )
+  /// ```
+  /// If [gradient] is specified, it overrides the [color] setting.
+  PieChartStackSegmentData({
+    double? fromRadius,
+    required this.toRadius,
+    Color? color,
+    this.gradient,
+  })  : fromRadius = fromRadius ?? 0,
+        color = color ?? const Color(0xFF9C27B0);
+
+  /// The start radius of this segment (distance from center of the section).
+  /// Clamped to `[0, sectionRadius]` at render time.
+  final double fromRadius;
+
+  /// The end radius of this segment (distance from center of the section).
+  /// Clamped to `[0, sectionRadius]` at render time.
+  final double toRadius;
+
+  /// Defines the color of segment.
+  final Color color;
+
+  /// Defines the gradient of segment. If specified, overrides the color setting.
+  final Gradient? gradient;
+
+  /// Copies current [PieChartStackSegmentData] to a new [PieChartStackSegmentData],
+  /// and replaces provided values.
+  PieChartStackSegmentData copyWith({
+    double? fromRadius,
+    double? toRadius,
+    Color? color,
+    Gradient? gradient,
+  }) =>
+      PieChartStackSegmentData(
+        fromRadius: fromRadius ?? this.fromRadius,
+        toRadius: toRadius ?? this.toRadius,
+        color: color ?? this.color,
+        gradient: gradient ?? this.gradient,
+      );
+
+  /// Lerps a [PieChartStackSegmentData] based on [t] value, check [Tween.lerp].
+  static PieChartStackSegmentData lerp(
+    PieChartStackSegmentData a,
+    PieChartStackSegmentData b,
+    double t,
+  ) =>
+      PieChartStackSegmentData(
+        fromRadius: lerpDouble(a.fromRadius, b.fromRadius, t),
+        toRadius: lerpDouble(a.toRadius, b.toRadius, t)!,
+        color: lerpColor(a.color, b.color, t),
+        gradient: Gradient.lerp(a.gradient, b.gradient, t),
+      );
+
+  /// Used for equality check, see [Equatable].
+  @override
+  List<Object?> get props => [
+        fromRadius,
+        toRadius,
+        color,
+        gradient,
       ];
 }
 
 /// Holds data to handle touch events, and touch responses in the [PieChart].
 ///
-/// There is a touch flow, explained [here](https://github.com/imaNNeo/fl_chart/blob/main/repo_files/documentations/handle_touches.md)
+/// There is a touch flow, explained [here](https://flchart.dev/docs/handle-touches)
 /// in a simple way, each chart's renderer captures the touch events, and passes the pointerEvent
 /// to the painter, and gets touched spot, and wraps it into a concrete [PieTouchResponse].
-class PieTouchData extends FlTouchData<PieTouchResponse> with EquatableMixin {
+class PieTouchData extends FlTouchData<PieTouchResponse> with Equatable {
   /// You can disable or enable the touch system using [enabled] flag,
   ///
   /// [touchCallback] notifies you about the happened touch/pointer events.
@@ -326,7 +451,7 @@ class PieTouchData extends FlTouchData<PieTouchResponse> with EquatableMixin {
           longPressDuration,
         );
 
-  /// Used for equality check, see [EquatableMixin].
+  /// Used for equality check, see [Equatable].
   @override
   List<Object?> get props => [
         enabled,
@@ -336,7 +461,7 @@ class PieTouchData extends FlTouchData<PieTouchResponse> with EquatableMixin {
       ];
 }
 
-class PieTouchedSection with EquatableMixin {
+class PieTouchedSection with Equatable {
   /// This class Contains [touchedSection], [touchedSectionIndex] that tells
   /// you touch happened on which section,
   /// [touchAngle] gives you angle of touch,
@@ -348,19 +473,20 @@ class PieTouchedSection with EquatableMixin {
     this.touchRadius,
   );
 
-  /// touch happened on this section
+  /// The touched section, null if no section is touched.
   final PieChartSectionData? touchedSection;
 
-  /// touch happened on this position
+  /// The index of [touchedSection] in [PieChartData.sections], -1 if no
+  /// section is touched.
   final int touchedSectionIndex;
 
-  /// touch happened with this angle on the [PieChart]
+  /// The angle of the touch around the center of the [PieChart], in degrees.
   final double touchAngle;
 
-  /// touch happened with this radius on the [PieChart]
+  /// The distance of the touch from the center of the [PieChart].
   final double touchRadius;
 
-  /// Used for equality check, see [EquatableMixin].
+  /// Used for equality check, see [Equatable].
   @override
   List<Object?> get props => [
         touchedSection,

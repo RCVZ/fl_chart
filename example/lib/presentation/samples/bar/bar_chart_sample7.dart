@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:fl_chart_app/presentation/resources/app_resources.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BarChartSample7 extends StatefulWidget {
   BarChartSample7({super.key});
@@ -28,6 +28,7 @@ class _BarChartSample7State extends State<BarChartSample7> {
     double value,
     double shadowValue,
   ) {
+    final isTouched = touchedGroupIndex == x;
     return BarChartGroupData(
       x: x,
       barRods: [
@@ -35,6 +36,21 @@ class _BarChartSample7State extends State<BarChartSample7> {
           toY: value,
           color: color,
           width: 6,
+          label: BarChartRodLabel(
+            show: isTouched,
+            text: value.toString(),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: color,
+              fontSize: 18,
+              shadows: const [
+                Shadow(
+                  color: Colors.black26,
+                  blurRadius: 12,
+                )
+              ],
+            ),
+          ),
         ),
         BarChartRodData(
           toY: shadowValue,
@@ -42,7 +58,6 @@ class _BarChartSample7State extends State<BarChartSample7> {
           width: 6,
         ),
       ],
-      showingTooltipIndicators: touchedGroupIndex == x ? [0] : [],
     );
   }
 
@@ -153,37 +168,11 @@ class _BarChartSample7State extends State<BarChartSample7> {
                 barTouchData: BarTouchData(
                   enabled: true,
                   handleBuiltInTouches: false,
-                  touchTooltipData: BarTouchTooltipData(
-                    getTooltipColor: (group) => Colors.transparent,
-                    tooltipMargin: 0,
-                    getTooltipItem: (
-                      BarChartGroupData group,
-                      int groupIndex,
-                      BarChartRodData rod,
-                      int rodIndex,
-                    ) {
-                      return BarTooltipItem(
-                        rod.toY.toString(),
-                        TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: rod.color,
-                          fontSize: 18,
-                          shadows: const [
-                            Shadow(
-                              color: Colors.black26,
-                              blurRadius: 12,
-                            )
-                          ],
-                        ),
-                      );
-                    },
-                  ),
                   touchCallback: (event, response) {
-                    if (event.isInterestedForInteractions &&
-                        response != null &&
-                        response.spot != null) {
+                    final spot = response?.spot;
+                    if (event.isInterestedForInteractions && spot != null) {
                       setState(() {
-                        touchedGroupIndex = response.spot!.touchedBarGroupIndex;
+                        touchedGroupIndex = spot.touchedBarGroupIndex;
                       });
                     } else {
                       setState(() {

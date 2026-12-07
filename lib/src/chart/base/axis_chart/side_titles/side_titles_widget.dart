@@ -7,7 +7,7 @@ import 'package:fl_chart/src/extensions/fl_border_data_extension.dart';
 import 'package:fl_chart/src/extensions/fl_titles_data_extension.dart';
 import 'package:fl_chart/src/extensions/size_extension.dart';
 import 'package:fl_chart/src/utils/utils.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 class SideTitlesWidget extends StatefulWidget {
   const SideTitlesWidget({
@@ -197,6 +197,7 @@ class _SideTitlesWidgetState extends State<SideTitlesWidget> {
                 axisMin,
                 axisMax,
                 metaData.axisValue,
+                interval: interval,
               ),
               axisSide: side,
               parentAxisSize: axisViewSize,
@@ -213,10 +214,19 @@ class _SideTitlesWidgetState extends State<SideTitlesWidget> {
     List<AxisSideTitleMetaData> axisPositions,
     AxisSide side,
   ) {
+    final titlesPadding = titlesData.allSidesPadding;
+    final borderPadding = widget.axisChartData.borderData.allSidesPadding;
+    final rotatedParentSize = widget.parentSize.rotateByQuarterTurns(
+      widget.axisChartData.rotationQuarterTurns,
+    );
     final chartSize = Size(
-      widget.parentSize.width - thisSidePaddingTotal,
-      widget.parentSize.height - thisSidePaddingTotal,
-    ).rotateByQuarterTurns(widget.axisChartData.rotationQuarterTurns);
+      rotatedParentSize.width -
+          titlesPadding.horizontal -
+          borderPadding.horizontal,
+      rotatedParentSize.height -
+          titlesPadding.vertical -
+          borderPadding.vertical,
+    );
     // Add 1 pixel to the chart's edges to avoid clipping the last title.
     final chartRect = (Offset.zero & chartSize).inflate(1);
 

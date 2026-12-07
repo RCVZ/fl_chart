@@ -1,29 +1,29 @@
 // coverage:ignore-file
 import 'dart:core';
+import 'dart:ui';
 
 import 'package:equatable/equatable.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:fl_chart/src/chart/base/base_chart/base_chart_painter.dart';
 import 'package:fl_chart/src/extensions/border_extension.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// This class holds all data needed for [BaseChartPainter].
 ///
 /// In this phase we draw the border,
 /// and handle touches in an abstract way.
-abstract class BaseChartData with EquatableMixin {
-  /// It draws 4 borders around your chart, you can customize it using [borderData],
-  /// [touchData] defines the touch behavior and responses.
+abstract class BaseChartData with Equatable {
+  /// It draws 4 borders around your chart, you can customize it using [borderData].
   BaseChartData({
     FlBorderData? borderData,
   }) : borderData = borderData ?? FlBorderData();
 
-  /// Holds data to drawing border around the chart.
+  /// Holds data to draw the border around the chart, see [FlBorderData].
   final FlBorderData borderData;
 
   BaseChartData lerp(BaseChartData a, BaseChartData b, double t);
 
-  /// Used for equality check, see [EquatableMixin].
+  /// Used for equality check, see [Equatable].
   @override
   List<Object?> get props => [
         borderData,
@@ -31,7 +31,7 @@ abstract class BaseChartData with EquatableMixin {
 }
 
 /// Holds data to drawing border around the chart.
-class FlBorderData with EquatableMixin {
+class FlBorderData with Equatable {
   /// [show] Determines showing or hiding border around the chart.
   /// [border] Determines the visual look of 4 borders, see [Border].
   FlBorderData({
@@ -39,7 +39,11 @@ class FlBorderData with EquatableMixin {
     Border? border,
   })  : show = show ?? true,
         border = border ?? Border.all();
+
+  /// Determines whether to show or hide the border.
   final bool show;
+
+  /// Determines which sides of the border are drawn, and how, see [Border].
   final Border border;
 
   /// returns false if all borders have 0 width or 0 opacity
@@ -63,7 +67,7 @@ class FlBorderData with EquatableMixin {
         border: border ?? this.border,
       );
 
-  /// Used for equality check, see [EquatableMixin].
+  /// Used for equality check, see [Equatable].
   @override
   List<Object?> get props => [
         show,
@@ -73,10 +77,10 @@ class FlBorderData with EquatableMixin {
 
 /// Holds data to handle touch events, and touch responses in abstract way.
 ///
-/// There is a touch flow, explained [here](https://github.com/imaNNeo/fl_chart/blob/main/repo_files/documentations/handle_touches.md)
+/// There is a touch flow, explained [here](https://flchart.dev/docs/handle-touches)
 /// in a simple way, each chart's renderer captures the touch events, and passes the pointerEvent
 /// to the painter, and gets touched spot, and wraps it into a concrete [BaseTouchResponse].
-abstract class FlTouchData<R extends BaseTouchResponse> with EquatableMixin {
+abstract class FlTouchData<R extends BaseTouchResponse> with Equatable {
   /// You can disable or enable the touch system using [enabled] flag,
   const FlTouchData(
     this.enabled,
@@ -85,7 +89,7 @@ abstract class FlTouchData<R extends BaseTouchResponse> with EquatableMixin {
     this.longPressDuration,
   );
 
-  /// You can disable or enable the touch system using [enabled] flag,
+  /// Determines whether to enable or disable touch behaviors.
   final bool enabled;
 
   /// [touchCallback] notifies you about the happened touch/pointer events.
@@ -99,10 +103,10 @@ abstract class FlTouchData<R extends BaseTouchResponse> with EquatableMixin {
   final MouseCursorResolver<R>? mouseCursorResolver;
 
   /// This property that allows to customize the duration of the longPress gesture.
-  /// default to 500 milliseconds refer to [kLongPressTimeout].
+  /// If null, it uses [kLongPressTimeout](https://api.flutter.dev/flutter/gestures/kLongPressTimeout-constant.html) (500 milliseconds).
   final Duration? longPressDuration;
 
-  /// Used for equality check, see [EquatableMixin].
+  /// Used for equality check, see [Equatable].
   @override
   List<Object?> get props => [
         enabled,
@@ -113,7 +117,7 @@ abstract class FlTouchData<R extends BaseTouchResponse> with EquatableMixin {
 }
 
 /// Holds data to clipping chart around its borders.
-class FlClipData with EquatableMixin {
+class FlClipData with Equatable {
   /// Creates data that clips specified sides
   const FlClipData({
     required this.top,
@@ -161,7 +165,7 @@ class FlClipData with EquatableMixin {
         right: right ?? this.right,
       );
 
-  /// Used for equality check, see [EquatableMixin].
+  /// Used for equality check, see [Equatable].
   @override
   List<Object?> get props => [top, bottom, left, right];
 }
@@ -188,6 +192,65 @@ abstract class BaseTouchResponse {
 
   /// The location of the touch in pixels on the screen.
   final Offset touchLocation;
+}
+
+/// A reusable label configuration for chart elements.
+class FlLabel with Equatable {
+  const FlLabel({
+    this.show = true,
+    this.text = '',
+    this.style,
+    this.angle = 0,
+    this.textDirection = TextDirection.ltr,
+  });
+
+  /// Whether the label is visible.
+  final bool show;
+
+  /// The text content of the label.
+  final String text;
+
+  /// The text style of the label.
+  ///
+  /// When null (or when its `inherit` is true), it is merged with the ambient
+  /// [DefaultTextStyle], and it respects the bold text setting of the platform.
+  final TextStyle? style;
+
+  /// Rotation angle of the label in degrees.
+  final double angle;
+
+  /// Text direction of the label.
+  final TextDirection textDirection;
+
+  /// Lerps a [FlLabel] based on [t] value, check [Tween.lerp].
+  static FlLabel lerp(FlLabel a, FlLabel b, double t) => FlLabel(
+        show: b.show,
+        text: b.text,
+        style: TextStyle.lerp(a.style, b.style, t),
+        angle: lerpDouble(a.angle, b.angle, t)!,
+        textDirection: b.textDirection,
+      );
+
+  /// Copies current [FlLabel] to a new [FlLabel],
+  /// and replaces provided values.
+  FlLabel copyWith({
+    bool? show,
+    String? text,
+    TextStyle? style,
+    double? angle,
+    TextDirection? textDirection,
+  }) =>
+      FlLabel(
+        show: show ?? this.show,
+        text: text ?? this.text,
+        style: style ?? this.style,
+        angle: angle ?? this.angle,
+        textDirection: textDirection ?? this.textDirection,
+      );
+
+  /// Used for equality check, see [Equatable].
+  @override
+  List<Object?> get props => [show, text, style, angle, textDirection];
 }
 
 /// Controls an element horizontal alignment to given point.
